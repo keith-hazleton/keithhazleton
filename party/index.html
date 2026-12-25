@@ -46,7 +46,8 @@
         #menu li.open p { font-size: 0.92rem; margin: 0; }
 
         /* Forms */
-        .form-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: start; }
+        .rsvp-form { max-width: 640px; }
+        .section .rsvp-form .status { margin: 0; }
         form { display: grid; gap: 22px; }
         label { display: grid; gap: 8px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
         label span { font-size: 0.85rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
@@ -63,9 +64,6 @@
         button.home-button:disabled { opacity: 0.6; cursor: wait; transform: none; }
         :focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 3px; }
 
-        .aside-card { position: sticky; top: 100px; padding: 32px 28px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; }
-        .aside-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; margin-bottom: 14px; }
-        .section .aside-card p { font-size: 0.95rem; margin-bottom: 12px; }
         .status { min-height: 1.6em; font-weight: 600; color: var(--text-primary) !important; }
         .status.err { color: var(--accent-warm) !important; }
 
@@ -109,8 +107,7 @@
         .party-footer p { font-size: 0.95rem; color: var(--text-secondary); }
 
         @media (max-width: 900px) {
-            .two-col, .form-grid { grid-template-columns: 1fr; gap: 48px; }
-            .aside-card { position: static; }
+            .two-col { grid-template-columns: 1fr; gap: 48px; }
             .host-stats { grid-template-columns: repeat(2, 1fr); }
             .ed-grid { grid-template-columns: 1fr; }
         }
@@ -150,7 +147,7 @@
 
     <!-- Host-only guest list (#admin) -->
     <section class="section host" id="host" hidden>
-        <div class="section-label">Host view &middot; only you see this</div>
+        <div class="section-label">Host view</div>
         <h2 class="section-title">Who's coming</h2>
         <div class="host-stats" id="host-stats"></div>
         <div class="table-wrap">
@@ -192,8 +189,8 @@
             <div class="hero-image"></div>
             <div class="hero-overlay"></div>
             <div class="hero-content">
-                <h1 class="hero-title">The story potluck</h1>
-                <p class="hero-subtitle">Keith is turning 48. Bring something to eat or drink, and the story that comes with it.</p>
+                <h1 class="hero-title">The Story Potluck</h1>
+                <p class="hero-subtitle">Keith is turning 48. Let's tell stories over food</p>
                 <a class="home-button hero-cta" href="#rsvp">Tell me what you're bringing</a>
             </div>
         </section>
@@ -215,8 +212,8 @@
                 <h2 class="section-title">Why I'm asking for stories</h2>
                 <div class="pitch">
                     <p>I'm turning 48, close enough to 50 to be thinking about what matters. One answer is knowing the people in my life better.</p>
-                    <p>So bring a dish, dessert, or drink that says something about how you became you. I'll share mine too.</p>
-                    <p>No gifts, please. The story is the gift.</p>
+                    <p>So bring a dish, dessert, or drink that connects to a story in your life. I'll share mine too.</p>
+                    <p>No gifts, please. Your story is a gift.</p>
                 </div>
             </div>
         </section>
@@ -240,8 +237,7 @@
                     <ol class="numbered">
                         <li><b>Arrive</b><span>Put your dish on the table and write its name and a title for its story on a card.</span></li>
                         <li><b>Eat</b><span>Ask someone about their dish before you ask about their job.</span></li>
-                        <li><b>Tell</b><span>I'll go first. Then each of you gets a couple of minutes, and the table asks one question.</span></li>
-                        <li><b>Toast</b><span>We'll close with a glass raised to a story that stayed with us.</span></li>
+                        <li><b>Tell</b><span>I'll go first. Then each of you gets a couple of minutes, and the table asks at least one question.</span></li>
                     </ol>
                 </div>
             </div>
@@ -250,8 +246,8 @@
         <section class="section">
             <div class="section-label">Three house rules</div>
             <div class="research-areas" style="margin-top: 0;">
-                <div class="research-card"><h3>Store-bought is equal</h3><p>No apologizing for your dish.</p></div>
-                <div class="research-card"><h3>Everyone brings a story</h3><p>Funny, sad, or one sentence long.</p></div>
+                <div class="research-card"><h3>Store-bought = Homemade</h3><p>The story is the important part</p></div>
+                <div class="research-card"><h3>Everyone brings a story</h3><p>Funny or sad, winding or one sentence long.</p></div>
                 <div class="research-card"><h3>You can always pass</h3><p>If a question isn't for tonight, say so and we'll move on.</p></div>
             </div>
         </section>
@@ -270,8 +266,7 @@
         <section class="section" id="rsvp">
             <div class="section-label">RSVP</div>
             <h2 class="section-title">Tell me what you're bringing</h2>
-            <div class="form-grid">
-                <form id="f" novalidate>
+                <form id="f" class="rsvp-form" novalidate>
                     <label for="who">Your name<input id="who" autocomplete="name" maxlength="80" required></label>
                     <label for="coming">Can you make it?
                         <select id="coming">
@@ -285,19 +280,13 @@
                             <select id="kind"><option>Dish</option><option>Dessert</option><option>Drink</option><option>Still deciding</option></select>
                         </label>
                         <label for="item">What is it?<input id="item" maxlength="120"></label>
-                        <label for="tease">One-line teaser<span>Hint at the story without telling it.</span><textarea id="tease" rows="2" maxlength="200"></textarea></label>
-                        <label for="has">Common allergens in it<span>Nuts, dairy, egg, gluten, shellfish, soy, sesame. Only Keith sees this.</span><input id="has" maxlength="160"></label>
-                        <label for="avoid">Anything you can't eat?<span>Only Keith sees this.</span><input id="avoid" maxlength="160"></label>
+                        <label for="tease">One-line teaser<span>A hint, not a spoiler</span><textarea id="tease" rows="2" maxlength="200"></textarea></label>
+                        <label for="has">Common allergens in it<span>Nuts, dairy, egg, gluten, shellfish, soy, sesame.</span><input id="has" maxlength="160"></label>
+                        <label for="avoid">Anything you can't eat?<input id="avoid" maxlength="160"></label>
                     </fieldset>
                     <button class="home-button" id="send" type="submit">Send my RSVP</button>
-                </form>
-                <aside class="aside-card">
-                    <h3 id="note-title">Who sees what</h3>
-                    <p>Everyone sees your dish, your name, and the teaser on the menu.</p>
-                    <p>Only Keith sees whether you're coming, your dish's allergens, and what you can't eat.</p>
                     <p class="status" id="st" role="status"></p>
-                </aside>
-            </div>
+                </form>
         </section>
 
         <div class="section-divider"><hr></div>
@@ -388,8 +377,7 @@
     const mine = JSON.parse(store.get(MINE_KEY) || 'null');
     if (mine?.values) {
         for (const id of fields) if (mine.values[id] != null) $(id).value = mine.values[id];
-        $('note-title').textContent = 'Your RSVP is saved';
-        $('st').textContent = 'Change anything and send again to update it.';
+        $('st').textContent = 'Your RSVP is saved. Change anything and send again to update it.';
     }
     syncBring();
 
@@ -407,7 +395,6 @@
                 item: values.item, tease: values.tease, allergens: values.has, avoid: values.avoid,
             }) });
             store.set(MINE_KEY, JSON.stringify({ id: d.id, key: d.key, values }));
-            $('note-title').textContent = 'Your RSVP is saved';
             st.textContent = values.coming === 'no'
                 ? "Thanks for letting me know. You'll be missed."
                 : (d.updated ? 'Updated. See you on the 9th.' : 'Got it. See you on the 9th.');
