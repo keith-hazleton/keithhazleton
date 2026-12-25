@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS rsvps (
     kind       TEXT,
     item       TEXT,
     tease      TEXT,
+    allergens  TEXT,
     avoid      TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL

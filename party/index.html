@@ -145,7 +145,7 @@
         <div class="host-stats" id="host-stats"></div>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Name</th><th>Coming</th><th>Bringing</th><th>Teaser</th><th>Can't eat</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>Coming</th><th>Bringing</th><th>Teaser</th><th>Contains</th><th>Can't eat</th><th></th></tr></thead>
                 <tbody id="host-rows"></tbody>
             </table>
         </div>
@@ -254,6 +254,7 @@
                         </label>
                         <label for="item">What is it?<input id="item" maxlength="120"></label>
                         <label for="tease">One-line teaser<span>Hint at the story without telling it.</span><textarea id="tease" rows="2" maxlength="200"></textarea></label>
+                        <label for="has">Common allergens in it<span>Nuts, dairy, egg, gluten, shellfish, soy, sesame. Only Keith sees this.</span><input id="has" maxlength="160"></label>
                         <label for="avoid">Anything you can't eat?<span>Only Keith sees this.</span><input id="avoid" maxlength="160"></label>
                     </fieldset>
                     <button class="home-button" id="send" type="submit">Send my RSVP</button>
@@ -261,7 +262,7 @@
                 <aside class="aside-card">
                     <h3 id="note-title">Who sees what</h3>
                     <p>Everyone sees your dish, your name, and the teaser on the menu.</p>
-                    <p>Only Keith sees whether you're coming and what you can't eat.</p>
+                    <p>Only Keith sees whether you're coming, your dish's allergens, and what you can't eat.</p>
                     <p class="status" id="st" role="status"></p>
                 </aside>
             </div>
@@ -347,7 +348,7 @@
     }
 
     // ---------- RSVP ----------
-    const fields = ['who', 'coming', 'kind', 'item', 'tease', 'avoid'];
+    const fields = ['who', 'coming', 'kind', 'item', 'tease', 'has', 'avoid'];
     const v = (id) => $(id).value.trim();
     const syncBring = () => { $('bring').hidden = $('coming').value === 'no'; };
     $('coming').addEventListener('change', syncBring);
@@ -371,7 +372,7 @@
             const d = await api('/rsvp', { method: 'POST', body: JSON.stringify({
                 id: saved?.id, key: saved?.key,
                 name: values.who, coming: values.coming, kind: values.kind,
-                item: values.item, tease: values.tease, avoid: values.avoid,
+                item: values.item, tease: values.tease, allergens: values.has, avoid: values.avoid,
             }) });
             store.set(MINE_KEY, JSON.stringify({ id: d.id, key: d.key, values }));
             $('note-title').textContent = 'Your RSVP is saved';
@@ -412,11 +413,11 @@
                 try { await api('/admin/rsvps/' + r.id, { method: 'DELETE' }); loadHost(); loadMenu(); } catch {}
             });
             del.append(b);
-            tr.append(el('td', r.name), coming, el('td', bringing), el('td', r.tease || ''), el('td', r.avoid || '', 'diet'), del);
+            tr.append(el('td', r.name), coming, el('td', bringing), el('td', r.tease || ''), el('td', r.allergens || ''), el('td', r.avoid || '', 'diet'), del);
             return tr;
         }));
         if (!rsvps.length) {
-            const tr = el('tr'); const td = el('td', 'No RSVPs yet.'); td.colSpan = 6; tr.append(td);
+            const tr = el('tr'); const td = el('td', 'No RSVPs yet.'); td.colSpan = 7; tr.append(td);
             $('host-rows').append(tr);
         }
     }
