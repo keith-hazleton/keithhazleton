@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The story potluck - Keith Hazleton</title>
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="icon" href="../favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+    <link rel="stylesheet" href="../fonts/fonts.css">
+    <link rel="stylesheet" href="../styles.css">
+
+    <style>
+        [hidden] { display: none !important; }
+
+        .party-hero { height: 78vh; min-height: 520px; }
+        .party-hero .hero-image { background-image: url('../images/la_sunset.jpg'); background-position: center 55%; }
+        .hero-title, .hero-subtitle, .hero-label { opacity: 1; transform: none; }
+        .hero-cta { margin-top: 28px; }
+
+        .details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 8px; }
+
+        .pitch p { font-family: var(--font-display); font-size: clamp(1.3rem, 2.6vw, 1.75rem); line-height: 1.45; color: var(--text-primary); max-width: 34ch; }
+        .pitch p + p { margin-top: 0; }
+
+        .numbered { list-style: none; counter-reset: step; }
+        .numbered li { counter-increment: step; padding: 20px 0; border-top: 1px solid var(--border-visible); }
+        .numbered li::before { content: counter(step, decimal-leading-zero); display: block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; color: var(--accent-warm); margin-bottom: 4px; }
+        .numbered b, .plain b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; color: var(--text-primary); }
+        .numbered span, .plain span { color: var(--text-secondary); }
+        .plain { list-style: none; }
+        .plain li { padding: 20px 0; border-top: 1px solid var(--border-visible); }
+
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+        .two-col h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.8rem; margin-bottom: 20px; }
+
+        /* Menu cards */
+        #menu { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 40px; }
+        #menu li { padding: 28px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 10px; }
+        #menu h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; line-height: 1.25; margin-bottom: 10px; }
+        #menu q { display: block; font-family: var(--font-display); font-style: italic; font-size: 1.05rem; color: var(--text-secondary); margin-bottom: 16px; }
+        #menu small { display: block; font-size: 0.8rem; color: var(--text-muted); letter-spacing: 0.02em; }
+        #menu small.who { color: var(--accent-warm); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; font-size: 0.7rem; margin-bottom: 4px; }
+        #menu li.open { background: none; border: 1px dashed var(--border-visible); }
+        #menu li.open p { font-size: 0.92rem; margin: 0; }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: start; }
+        form { display: grid; gap: 22px; }
+        label { display: grid; gap: 8px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+        label span { font-size: 0.85rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+        input, select, textarea {
+            width: 100%; padding: 13px 16px; font: 1rem var(--font-body); color: var(--text-primary);
+            background: var(--bg-surface); border: 1px solid var(--border-visible); border-radius: 8px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-warm); background: var(--bg-elevated); }
+        select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%); background-position: calc(100% - 22px) 55%, calc(100% - 16px) 55%; background-size: 6px 6px; background-repeat: no-repeat; }
+        textarea { resize: vertical; }
+        fieldset { border: 0; display: grid; gap: 22px; }
+        button.home-button { border: 0; cursor: pointer; font-family: var(--font-body); justify-self: start; }
+        button.home-button:disabled { opacity: 0.6; cursor: wait; transform: none; }
+        :focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 3px; }
+
+        .aside-card { position: sticky; top: 100px; padding: 32px 28px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; }
+        .aside-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; margin-bottom: 14px; }
+        .section .aside-card p { font-size: 0.95rem; margin-bottom: 12px; }
+        .status { min-height: 1.6em; font-weight: 600; color: var(--text-primary) !important; }
+        .status.err { color: var(--accent-warm) !important; }
+
+        /* Gate */
+        .gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 120px 20px 60px; }
+        .gate-inner { width: 100%; max-width: 440px; text-align: center; }
+        .gate .section-label { justify-content: center; }
+        .gate .section-label::before { content: ''; flex: 1; height: 1px; background: var(--border-visible); }
+        .gate h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.6rem, 8vw, 4rem); line-height: 1.05; letter-spacing: -0.02em; margin-bottom: 16px; }
+        .gate p { color: var(--text-secondary); margin-bottom: 32px; }
+        .gate form { gap: 14px; }
+        .gate input { text-align: center; font-size: 1.1rem; letter-spacing: 0.05em; }
+        .gate button.home-button { justify-self: stretch; }
+        .gate .status { margin-top: 16px; margin-bottom: 0; }
+
+        /* Host view */
+        .host { border: 1px solid var(--accent-warm-soft); border-radius: 12px; background: var(--bg-surface); margin-top: 110px; }
+        .host-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 32px; margin-bottom: 40px; }
+        .table-wrap { overflow-x: auto; margin: 0 -8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th { text-align: left; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); padding: 10px 8px; border-bottom: 1px solid var(--border-visible); white-space: nowrap; }
+        td { padding: 12px 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); vertical-align: top; }
+        td:first-child { color: var(--text-primary); font-weight: 600; }
+        td.diet { color: var(--accent-warm); }
+        .pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; background: var(--accent-sky-soft); color: var(--accent-sky); white-space: nowrap; }
+        .pill.yes { background: var(--accent-warm-soft); color: var(--accent-warm); }
+        .pill.no { background: rgba(232,224,212,0.05); color: var(--text-muted); }
+        .linkish { background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 0.8rem; cursor: pointer; text-decoration: underline; }
+        .linkish:hover { color: var(--accent-warm); }
+        .host-actions { display: flex; gap: 20px; align-items: center; margin-top: 24px; }
+
+        .party-footer p { font-size: 0.95rem; color: var(--text-secondary); }
+
+        @media (max-width: 900px) {
+            .two-col, .form-grid { grid-template-columns: 1fr; gap: 48px; }
+            .aside-card { position: static; }
+            .host-stats { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .details { grid-template-columns: 1fr; }
+            .host { margin: 90px 12px 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .hero-image { animation: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="site-header">
+        <a href="../index.html" class="site-name">Keith Hazleton</a>
+        <nav class="site-nav" id="nav" hidden>
+            <a href="#menu-section">Menu</a>
+            <a href="#rsvp">RSVP</a>
+        </nav>
+    </header>
+
+    <!-- Code gate -->
+    <section class="gate" id="gate" hidden>
+        <div class="gate-inner">
+            <div class="section-label" id="gate-label">You're invited</div>
+            <h1>The story potluck</h1>
+            <p id="gate-text">Enter the code from your invite.</p>
+            <form id="gate-form">
+                <input id="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Invite code" required>
+                <button class="home-button" type="submit">Come in</button>
+            </form>
+            <p class="status err" id="gate-st" role="status"></p>
+        </div>
+    </section>
+
+    <!-- Host-only guest list (#admin) -->
+    <section class="section host" id="host" hidden>
+        <div class="section-label">Host view &middot; only you see this</div>
+        <h2 class="section-title">Who's coming</h2>
+        <div class="host-stats" id="host-stats"></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Name</th><th>Coming</th><th>Bringing</th><th>Teaser</th><th>Can't eat</th><th></th></tr></thead>
+                <tbody id="host-rows"></tbody>
+            </table>
+        </div>
+        <div class="host-actions">
+            <button class="linkish" id="host-refresh" type="button">Refresh</button>
+            <button class="linkish" id="host-logout" type="button">Sign out of host view</button>
+        </div>
+    </section>
+
+    <main id="site" hidden>
+        <section class="hero party-hero">
+            <div class="hero-image"></div>
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <h1 class="hero-title">The story potluck</h1>
+                <p class="hero-subtitle">Keith is turning 48. Bring something to eat or drink, and the story that comes with it.</p>
+                <a class="home-button hero-cta" href="#rsvp">Tell me what you're bringing</a>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-label">When</div>
+            <div class="details">
+                <div class="stat-block"><div class="stat-value">Sat, Jan 9</div><div class="stat-label">2027, at Keith's place</div></div>
+                <div class="stat-block"><div class="stat-value">6 pm</div><div class="stat-label">Arrive any time after</div></div>
+                <div class="stat-block"><div class="stat-value">7 pm</div><div class="stat-label">Dinner</div></div>
+            </div>
+        </section>
+
+        <div class="section-divider"><hr></div>
+
+        <section class="section">
+            <div class="section-label">The idea</div>
+            <div class="about-grid">
+                <h2 class="section-title">Why I'm asking for stories</h2>
+                <div class="pitch">
+                    <p>I'm turning 48, close enough to 50 to be thinking about what matters. One answer is knowing the people in my life better.</p>
+                    <p>So bring a dish, dessert, or drink that says something about how you became you. I'll share mine too.</p>
+                    <p>No gifts, please. The story is the gift.</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="section-divider"><hr></div>
+
+        <section class="section">
+            <div class="section-label">The details</div>
+            <div class="two-col">
+                <div>
+                    <h3>What counts</h3>
+                    <ul class="plain">
+                        <li><b>Homemade</b><span>The recipe you know by heart, or the one you've never quite gotten right.</span></li>
+                        <li><b>Takeout</b><span>The order that got you through a year, a job, or a breakup.</span></li>
+                        <li><b>Trader Joe's</b><span>Straight from the freezer aisle, if there's a reason it's yours.</span></li>
+                        <li><b>A drink</b><span>With or without alcohol. It needs a story either way.</span></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>How the night goes</h3>
+                    <ol class="numbered">
+                        <li><b>Arrive</b><span>Put your dish on the table and write its name and a title for its story on a card.</span></li>
+                        <li><b>Eat</b><span>Ask someone about their dish before you ask about their job.</span></li>
+                        <li><b>Tell</b><span>I'll go first. Then each of you gets a couple of minutes, and the table asks one question.</span></li>
+                        <li><b>Toast</b><span>We'll close with a glass raised to a story that stayed with us.</span></li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-label">Three house rules</div>
+            <div class="research-areas" style="margin-top: 0;">
+                <div class="research-card"><h3>Store-bought is equal</h3><p>No apologizing for your dish.</p></div>
+                <div class="research-card"><h3>Everyone brings a story</h3><p>Funny, sad, or one sentence long.</p></div>
+                <div class="research-card"><h3>You can always pass</h3><p>If a question isn't for tonight, say so and we'll move on.</p></div>
+            </div>
+        </section>
+
+        <div class="section-divider"><hr></div>
+
+        <section class="section" id="menu-section">
+            <div class="section-label">Menu</div>
+            <h2 class="section-title" style="margin-bottom: 16px;">On the table so far</h2>
+            <p>Just the teasers. You'll hear the rest that night.</p>
+            <ul id="menu"></ul>
+        </section>
+
+        <div class="section-divider"><hr></div>
+
+        <section class="section" id="rsvp">
+            <div class="section-label">RSVP</div>
+            <h2 class="section-title">Tell me what you're bringing</h2>
+            <div class="form-grid">
+                <form id="f" novalidate>
+                    <label for="who">Your name<input id="who" autocomplete="name" maxlength="80" required></label>
+                    <label for="coming">Can you make it?
+                        <select id="coming">
+                            <option value="yes">I'm in</option>
+                            <option value="maybe">I'm a maybe</option>
+                            <option value="no">I can't make it</option>
+                        </select>
+                    </label>
+                    <fieldset id="bring">
+                        <label for="kind">What kind of thing is it?
+                            <select id="kind"><option>Dish</option><option>Dessert</option><option>Drink</option><option>Still deciding</option></select>
+                        </label>
+                        <label for="item">What is it?<input id="item" maxlength="120"></label>
+                        <label for="tease">One-line teaser<span>Hint at the story without telling it.</span><textarea id="tease" rows="2" maxlength="200"></textarea></label>
+                        <label for="avoid">Anything you can't eat?<span>Only Keith sees this.</span><input id="avoid" maxlength="160"></label>
+                    </fieldset>
+                    <button class="home-button" id="send" type="submit">Send my RSVP</button>
+                </form>
+                <aside class="aside-card">
+                    <h3 id="note-title">Who sees what</h3>
+                    <p>Everyone sees your dish, your name, and the teaser on the menu.</p>
+                    <p>Only Keith sees whether you're coming and what you can't eat.</p>
+                    <p class="status" id="st" role="status"></p>
+                </aside>
+            </div>
+        </section>
+
+        <div class="section-divider"><hr></div>
+
+        <footer class="site-footer party-footer">
+            <p>I'll text you the address. Questions? Text me.</p>
+        </footer>
+    </main>
+
+<script>
+(() => {
+    const API = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://story-potluck.hazletok.workers.dev';
+    const TOKEN_KEY = 'potluck-token', ROLE_KEY = 'potluck-role', MINE_KEY = 'potluck-rsvp';
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+    const store = {
+        get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+        set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+        del: (k) => { try { localStorage.removeItem(k); } catch {} },
+    };
+    const wantsHost = () => location.hash === '#admin';
+
+    async function api(path, opts = {}) {
+        const headers = { 'Content-Type': 'application/json' };
+        const t = store.get(TOKEN_KEY);
+        if (t) headers.Authorization = 'Bearer ' + t;
+        const res = await fetch(API + path, { ...opts, headers });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401 && !path.startsWith('/auth')) { signOut(); throw new Error('signed-out'); }
+        if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
+        return data;
+    }
+
+    // ---------- gate ----------
+    function showGate() {
+        $('site').hidden = true; $('host').hidden = true; $('nav').hidden = true;
+        $('gate').hidden = false;
+        $('gate-label').textContent = wantsHost() ? 'Host view' : "You're invited";
+        $('gate-text').textContent = wantsHost() ? 'Enter your host code.' : 'Enter the code from your invite.';
+        $('code').value = ''; $('code').focus();
+    }
+    function signOut() { store.del(TOKEN_KEY); store.del(ROLE_KEY); showGate(); }
+
+    $('gate-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = $('code').value.trim();
+        if (!code) return;
+        $('gate-st').textContent = '';
+        try {
+            const d = await api(wantsHost() ? '/auth/admin' : '/auth', { method: 'POST', body: JSON.stringify({ code }) });
+            store.set(TOKEN_KEY, d.token); store.set(ROLE_KEY, d.role);
+            enter();
+        } catch (err) { $('gate-st').textContent = err.message; }
+    });
+
+    async function enter() {
+        const role = store.get(ROLE_KEY);
+        if (!store.get(TOKEN_KEY) || (wantsHost() && role !== 'admin')) return showGate();
+        try { await loadMenu(); } catch { return; }
+        $('gate').hidden = true; $('site').hidden = false; $('nav').hidden = false;
+        if (role === 'admin') { $('host').hidden = false; loadHost(); }
+    }
+
+    // ---------- menu ----------
+    async function loadMenu() {
+        const { menu } = await api('/menu');
+        const ul = $('menu'); ul.replaceChildren();
+        for (const m of menu) {
+            const li = el('li');
+            li.append(el('h3', m.item));
+            if (m.tease) li.append(el('q', m.tease));
+            li.append(el('small', 'From ' + m.who, 'who'));
+            ul.append(li);
+        }
+        const open = el('li', null, 'open');
+        const p = el('p', 'There is plenty of room on the table. ');
+        const a = el('a', 'Add yours'); a.href = '#rsvp';
+        p.append(a); open.append(el('h3', 'Your story here'), p);
+        ul.append(open);
+    }
+
+    // ---------- RSVP ----------
+    const fields = ['who', 'coming', 'kind', 'item', 'tease', 'avoid'];
+    const v = (id) => $(id).value.trim();
+    const syncBring = () => { $('bring').hidden = $('coming').value === 'no'; };
+    $('coming').addEventListener('change', syncBring);
+
+    const mine = JSON.parse(store.get(MINE_KEY) || 'null');
+    if (mine?.values) {
+        for (const id of fields) if (mine.values[id] != null) $(id).value = mine.values[id];
+        $('note-title').textContent = 'Your RSVP is saved';
+        $('st').textContent = 'Change anything and send again to update it.';
+    }
+    syncBring();
+
+    $('f').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const st = $('st'); st.classList.remove('err');
+        if (!v('who')) { st.textContent = 'Add your name first.'; st.classList.add('err'); $('who').focus(); return; }
+        const values = Object.fromEntries(fields.map((id) => [id, v(id)]));
+        const saved = JSON.parse(store.get(MINE_KEY) || 'null');
+        $('send').disabled = true; st.textContent = 'Sending…';
+        try {
+            const d = await api('/rsvp', { method: 'POST', body: JSON.stringify({
+                id: saved?.id, key: saved?.key,
+                name: values.who, coming: values.coming, kind: values.kind,
+                item: values.item, tease: values.tease, avoid: values.avoid,
+            }) });
+            store.set(MINE_KEY, JSON.stringify({ id: d.id, key: d.key, values }));
+            $('note-title').textContent = 'Your RSVP is saved';
+            st.textContent = values.coming === 'no'
+                ? "Thanks for letting me know. You'll be missed."
+                : (d.updated ? 'Updated. See you on the 9th.' : 'Got it. See you on the 9th.');
+            await loadMenu();
+            if (store.get(ROLE_KEY) === 'admin') loadHost();
+        } catch (err) {
+            if (err.message !== 'signed-out') { st.textContent = err.message; st.classList.add('err'); }
+        } finally { $('send').disabled = false; }
+    });
+
+    // ---------- host view ----------
+    const COMING_LABEL = { yes: "In", maybe: 'Maybe', no: "Can't" };
+    async function loadHost() {
+        let rsvps;
+        try { ({ rsvps } = await api('/admin/rsvps')); } catch { return; }
+        const count = (c) => rsvps.filter((r) => r.coming === c).length;
+        const stats = [
+            [count('yes'), "Coming"], [count('maybe'), 'Maybe'], [count('no'), "Can't make it"],
+            [rsvps.filter((r) => r.avoid).length, 'Dietary needs'],
+        ];
+        $('host-stats').replaceChildren(...stats.map(([n, label]) => {
+            const d = el('div', null, 'stat-block');
+            d.append(el('div', String(n), 'stat-value'), el('div', label, 'stat-label'));
+            return d;
+        }));
+        const order = { yes: 0, maybe: 1, no: 2 };
+        rsvps.sort((a, b) => order[a.coming] - order[b.coming]);
+        $('host-rows').replaceChildren(...rsvps.map((r) => {
+            const tr = el('tr');
+            const coming = el('td'); coming.append(el('span', COMING_LABEL[r.coming], 'pill ' + r.coming));
+            const bringing = r.item ? r.item + (r.kind && r.kind !== 'Still deciding' ? ' (' + r.kind.toLowerCase() + ')' : '') : (r.coming === 'no' ? '' : 'Still deciding');
+            const del = el('td'); const b = el('button', 'Remove', 'linkish'); b.type = 'button';
+            b.addEventListener('click', async () => {
+                if (!confirm('Remove ' + r.name + "'s RSVP?")) return;
+                try { await api('/admin/rsvps/' + r.id, { method: 'DELETE' }); loadHost(); loadMenu(); } catch {}
+            });
+            del.append(b);
+            tr.append(el('td', r.name), coming, el('td', bringing), el('td', r.tease || ''), el('td', r.avoid || '', 'diet'), del);
+            return tr;
+        }));
+        if (!rsvps.length) {
+            const tr = el('tr'); const td = el('td', 'No RSVPs yet.'); td.colSpan = 6; tr.append(td);
+            $('host-rows').append(tr);
+        }
+    }
+    $('host-refresh').addEventListener('click', loadHost);
+    $('host-logout').addEventListener('click', () => { history.replaceState(null, '', location.pathname); signOut(); });
+
+    // ---------- header + routing ----------
+    const header = document.querySelector('.site-header');
+    addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 80));
+    addEventListener('hashchange', () => { if (wantsHost() && store.get(ROLE_KEY) !== 'admin') showGate(); });
+
+    enter();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+name = "story-potluck"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "story-potluck"
+database_id = "442eea1a-128d-4c8f-b2a9-1826008589f9"
+
+# Secrets (set with `wrangler secret put NAME`, never committed):
+#   INVITE_CODE  - the code guests type to see the page
+#   ADMIN_CODE   - Keith's host code for the guest list
+#   TOKEN_SECRET - long random string used to sign login tokens
