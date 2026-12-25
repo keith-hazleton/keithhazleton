@@ -9,13 +9,6 @@ const ALLOWED_ORIGINS = [
 ];
 const TOKEN_TTL = 60 * 24 * 60 * 60; // 60 days
 
-// The host's own dish, always first on the menu.
-const HOST_ITEM = {
-    item: 'Chanterelle and shallot pappardelle',
-    who: 'Keith',
-    tease: 'A close friend taught me this in her East Bay kitchen.',
-};
-
 const KINDS = ['Dish', 'Dessert', 'Drink', 'Still deciding'];
 const COMING = ['yes', 'maybe', 'no'];
 const LIMITS = { name: 80, item: 120, tease: 200, allergens: 160, avoid: 160 };
@@ -41,9 +34,11 @@ export default {
 
             if (!isAdmin) return json({ error: 'Unauthorized' }, 401, cors);
             if (route === 'GET /admin/rsvps') return listRsvps(env, cors);
-            const del = url.pathname.match(/^\/admin\/rsvps\/([\w-]+)$/);
-            if (del && request.method === 'DELETE') {
-                await env.DB.prepare('DELETE FROM rsvps WHERE id = ?').bind(del[1]).run();
+            if (route === 'POST /admin/rsvps') return adminCreate(request, env, cors);
+            const one = url.pathname.match(/^\/admin\/rsvps\/([\w-]+)$/);
+            if (one && request.method === 'PATCH') return adminUpdate(one[1], request, env, cors);
+            if (one && request.method === 'DELETE') {
+                await env.DB.prepare('DELETE FROM rsvps WHERE id = ?').bind(one[1]).run();
                 return json({ ok: true }, 200, cors);
             }
 
@@ -89,22 +84,22 @@ async function menu(env, cors) {
          WHERE coming != 'no' AND item IS NOT NULL AND item != ''
          ORDER BY created_at`
     ).all();
-    return json({ menu: [HOST_ITEM, ...results] }, 200, cors);
+    return json({ menu: results }, 200, cors);
 }
 
-async function saveRsvp(request, env, cors) {
-    const b = await request.json().catch(() => ({}));
+// Validate a submitted RSVP. Returns { row } or { error }.
+function parseRow(b) {
     const clean = (v, k) => {
         const s = String(v ?? '').trim().slice(0, LIMITS[k]);
         return s || null;
     };
     const name = clean(b.name, 'name');
-    if (!name) return json({ error: 'Add your name first.' }, 400, cors);
+    if (!name) return { error: 'Add your name first.' };
     const coming = COMING.includes(b.coming) ? b.coming : null;
-    if (!coming) return json({ error: 'Let me know if you can make it.' }, 400, cors);
+    if (!coming) return { error: 'Let me know if you can make it.' };
 
     const out = coming === 'no';
-    const row = {
+    return { row: {
         name,
         coming,
         kind: out ? null : (KINDS.includes(b.kind) ? b.kind : null),
@@ -112,7 +107,24 @@ async function saveRsvp(request, env, cors) {
         tease: out ? null : clean(b.tease, 'tease'),
         allergens: out ? null : clean(b.allergens, 'allergens'),
         avoid: out ? null : clean(b.avoid, 'avoid'),
-    };
+    } };
+}
+
+async function insertRow(env, row) {
+    const id = crypto.randomUUID();
+    const key = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+        `INSERT INTO rsvps (id, edit_key, name, coming, kind, item, tease, allergens, avoid, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, key, row.name, row.coming, row.kind, row.item, row.tease, row.allergens, row.avoid, now, now).run();
+    return { id, key };
+}
+
+async function saveRsvp(request, env, cors) {
+    const b = await request.json().catch(() => ({}));
+    const { row, error } = parseRow(b);
+    if (error) return json({ error }, 400, cors);
     const now = new Date().toISOString();
 
     // Update in place when the browser still holds this RSVP's id and edit key.
@@ -124,13 +136,27 @@ async function saveRsvp(request, env, cors) {
         if (res.meta.changes) return json({ id: b.id, key: b.key, updated: true }, 200, cors);
     }
 
-    const id = crypto.randomUUID();
-    const key = crypto.randomUUID();
-    await env.DB.prepare(
-        `INSERT INTO rsvps (id, edit_key, name, coming, kind, item, tease, allergens, avoid, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(id, key, row.name, row.coming, row.kind, row.item, row.tease, row.allergens, row.avoid, now, now).run();
+    const { id, key } = await insertRow(env, row);
     return json({ id, key, updated: false }, 200, cors);
+}
+
+// Host: add an entry for someone (e.g. an RSVP that came by text).
+async function adminCreate(request, env, cors) {
+    const { row, error } = parseRow(await request.json().catch(() => ({})));
+    if (error) return json({ error }, 400, cors);
+    const { id } = await insertRow(env, row);
+    return json({ id }, 200, cors);
+}
+
+// Host: edit any entry. The guest's own browser can still update it afterwards.
+async function adminUpdate(id, request, env, cors) {
+    const { row, error } = parseRow(await request.json().catch(() => ({})));
+    if (error) return json({ error }, 400, cors);
+    const res = await env.DB.prepare(
+        `UPDATE rsvps SET name=?, coming=?, kind=?, item=?, tease=?, allergens=?, avoid=?, updated_at=? WHERE id=?`
+    ).bind(row.name, row.coming, row.kind, row.item, row.tease, row.allergens, row.avoid, new Date().toISOString(), id).run();
+    if (!res.meta.changes) return json({ error: 'That entry no longer exists.' }, 404, cors);
+    return json({ ok: true }, 200, cors);
 }
 
 async function listRsvps(env, cors) {
@@ -146,7 +172,7 @@ async function listRsvps(env, cors) {
 function corsHeaders(origin) {
     return {
         'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
-        'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Vary': 'Origin',
     };

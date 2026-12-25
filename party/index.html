@@ -95,7 +95,16 @@
         .pill.no { background: rgba(232,224,212,0.05); color: var(--text-muted); }
         .linkish { background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 0.8rem; cursor: pointer; text-decoration: underline; }
         .linkish:hover { color: var(--accent-warm); }
-        .host-actions { display: flex; gap: 20px; align-items: center; margin-top: 24px; }
+        .host-actions { display: flex; gap: 20px; align-items: center; margin-top: 24px; flex-wrap: wrap; }
+        .row-actions { white-space: nowrap; }
+        .row-actions .linkish + .linkish { margin-left: 12px; }
+        tr.editing td { background: var(--accent-warm-soft); }
+        .editor { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--border-visible); }
+        .editor h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; margin-bottom: 20px; }
+        .ed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+        .ed-grid .wide { grid-column: 1 / -1; }
+        .ed-buttons { display: flex; gap: 20px; align-items: center; }
+        .ed-buttons .status { margin: 0; }
 
         .party-footer p { font-size: 0.95rem; color: var(--text-secondary); }
 
@@ -103,6 +112,7 @@
             .two-col, .form-grid { grid-template-columns: 1fr; gap: 48px; }
             .aside-card { position: static; }
             .host-stats { grid-template-columns: repeat(2, 1fr); }
+            .ed-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 600px) {
             .details { grid-template-columns: 1fr; }
@@ -149,7 +159,29 @@
                 <tbody id="host-rows"></tbody>
             </table>
         </div>
+        <div class="editor" id="editor" hidden>
+            <h3 id="ed-title">Edit entry</h3>
+            <form class="ed-grid" id="ed" novalidate>
+                <label for="e-name">Name<input id="e-name" maxlength="80" required></label>
+                <label for="e-coming">Coming?
+                    <select id="e-coming"><option value="yes">I'm in</option><option value="maybe">I'm a maybe</option><option value="no">I can't make it</option></select>
+                </label>
+                <label for="e-kind">Kind of thing
+                    <select id="e-kind"><option>Dish</option><option>Dessert</option><option>Drink</option><option>Still deciding</option></select>
+                </label>
+                <label for="e-item">What is it?<input id="e-item" maxlength="120"></label>
+                <label class="wide" for="e-tease">One-line teaser<textarea id="e-tease" rows="2" maxlength="200"></textarea></label>
+                <label for="e-allergens">Allergens in it<input id="e-allergens" maxlength="160"></label>
+                <label for="e-avoid">Can't eat<input id="e-avoid" maxlength="160"></label>
+                <div class="wide ed-buttons">
+                    <button class="home-button" id="ed-save" type="submit">Save</button>
+                    <button class="linkish" id="ed-cancel" type="button">Cancel</button>
+                    <p class="status" id="ed-st" role="status"></p>
+                </div>
+            </form>
+        </div>
         <div class="host-actions">
+            <button class="home-button" id="host-add" type="button">Add an entry</button>
             <button class="linkish" id="host-refresh" type="button">Refresh</button>
             <button class="linkish" id="host-logout" type="button">Sign out of host view</button>
         </div>
@@ -407,12 +439,16 @@
             const tr = el('tr');
             const coming = el('td'); coming.append(el('span', COMING_LABEL[r.coming], 'pill ' + r.coming));
             const bringing = r.item ? r.item + (r.kind && r.kind !== 'Still deciding' ? ' (' + r.kind.toLowerCase() + ')' : '') : (r.coming === 'no' ? '' : 'Still deciding');
-            const del = el('td'); const b = el('button', 'Remove', 'linkish'); b.type = 'button';
+            const del = el('td', null, 'row-actions');
+            const ed = el('button', 'Edit', 'linkish'); ed.type = 'button';
+            ed.addEventListener('click', () => openEditor(r, tr));
+            const b = el('button', 'Remove', 'linkish'); b.type = 'button';
             b.addEventListener('click', async () => {
                 if (!confirm('Remove ' + r.name + "'s RSVP?")) return;
-                try { await api('/admin/rsvps/' + r.id, { method: 'DELETE' }); loadHost(); loadMenu(); } catch {}
+                try { await api('/admin/rsvps/' + r.id, { method: 'DELETE' }); if (editing === r.id) closeEditor(); loadHost(); loadMenu(); } catch {}
             });
-            del.append(b);
+            del.append(ed, b);
+            if (editing === r.id) tr.classList.add('editing');
             tr.append(el('td', r.name), coming, el('td', bringing), el('td', r.tease || ''), el('td', r.allergens || ''), el('td', r.avoid || '', 'diet'), del);
             return tr;
         }));
@@ -421,6 +457,46 @@
             $('host-rows').append(tr);
         }
     }
+
+    // Editor: edit any entry, or add a new one (id null).
+    const ED = ['name', 'coming', 'kind', 'item', 'tease', 'allergens', 'avoid'];
+    let editing = null;
+    const syncEdKind = () => {
+        const out = $('e-coming').value === 'no';
+        for (const f of ['kind', 'item', 'tease', 'allergens', 'avoid']) $('e-' + f).disabled = out;
+    };
+    $('e-coming').addEventListener('change', syncEdKind);
+    function openEditor(r, tr) {
+        editing = r ? r.id : null;
+        for (const f of ED) $('e-' + f).value = (r && r[f]) || (f === 'coming' ? 'yes' : f === 'kind' ? 'Dish' : '');
+        $('ed-title').textContent = r ? 'Edit ' + r.name + "'s entry" : 'Add an entry';
+        $('ed-st').textContent = ''; $('ed-st').classList.remove('err');
+        document.querySelectorAll('#host-rows tr.editing').forEach((x) => x.classList.remove('editing'));
+        if (tr) tr.classList.add('editing');
+        syncEdKind();
+        $('editor').hidden = false; $('host-add').hidden = true;
+        $('editor').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        $('e-name').focus({ preventScroll: true });
+    }
+    function closeEditor() {
+        editing = null; $('editor').hidden = true; $('host-add').hidden = false;
+        document.querySelectorAll('#host-rows tr.editing').forEach((x) => x.classList.remove('editing'));
+    }
+    $('host-add').addEventListener('click', () => openEditor(null, null));
+    $('ed-cancel').addEventListener('click', closeEditor);
+    $('ed').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const st = $('ed-st'); st.classList.remove('err');
+        const body = Object.fromEntries(ED.map((f) => [f, $('e-' + f).value.trim()]));
+        if (!body.name) { st.textContent = 'Add a name.'; st.classList.add('err'); return; }
+        $('ed-save').disabled = true; st.textContent = 'Saving\u2026';
+        try {
+            await api(editing ? '/admin/rsvps/' + editing : '/admin/rsvps', { method: editing ? 'PATCH' : 'POST', body: JSON.stringify(body) });
+            closeEditor(); await loadHost(); loadMenu();
+        } catch (err) {
+            if (err.message !== 'signed-out') { st.textContent = err.message; st.classList.add('err'); }
+        } finally { $('ed-save').disabled = false; }
+    });
     $('host-refresh').addEventListener('click', loadHost);
     $('host-logout').addEventListener('click', () => { history.replaceState(null, '', location.pathname); signOut(); });
 
