@@ -14,12 +14,18 @@
     <style>
         [hidden] { display: none !important; }
 
+        /* Lighter small gray text than the main site, for readability on black. */
+        :root { --text-muted: #9a9286; }
+        .stat-label { font-size: 0.85rem; }
+        .research-card p { font-size: 1rem; color: var(--text-secondary); }
+
         .party-hero { height: 78vh; min-height: 520px; }
         .party-hero .hero-image { background-image: url('../images/la_sunset.jpg'); background-position: center 55%; }
         .hero-title, .hero-subtitle, .hero-label { opacity: 1; transform: none; }
         .hero-cta { margin-top: 28px; }
 
-        .details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 8px; }
+        .details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 40px; margin-top: 8px; }
+        .details-note { margin-top: 28px; }
 
         .pitch p { font-family: var(--font-display); font-size: clamp(1.3rem, 2.6vw, 1.75rem); line-height: 1.45; color: var(--text-primary); max-width: 34ch; }
         .pitch p + p { margin-top: 0; }
@@ -108,6 +114,7 @@
 
         @media (max-width: 900px) {
             .two-col { grid-template-columns: 1fr; gap: 48px; }
+            .details { grid-template-columns: repeat(2, 1fr); }
             .host-stats { grid-template-columns: repeat(2, 1fr); }
             .ed-grid { grid-template-columns: 1fr; }
         }
@@ -152,7 +159,7 @@
         <div class="host-stats" id="host-stats"></div>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Name</th><th>Coming</th><th>Bringing</th><th>Teaser</th><th>Contains</th><th>Can't eat</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>Coming</th><th>People</th><th>Bringing</th><th>Teaser</th><th>Contains</th><th>Can't eat</th><th></th></tr></thead>
                 <tbody id="host-rows"></tbody>
             </table>
         </div>
@@ -163,6 +170,7 @@
                 <label for="e-coming">Coming?
                     <select id="e-coming"><option value="yes">I'm in</option><option value="maybe">I'm a maybe</option><option value="no">I can't make it</option></select>
                 </label>
+                <label for="e-party_size">How many people<input id="e-party_size" type="number" min="1" max="20"></label>
                 <label for="e-kind">Kind of thing
                     <select id="e-kind"><option>Dish</option><option>Dessert</option><option>Drink</option><option>Still deciding</option></select>
                 </label>
@@ -201,7 +209,9 @@
                 <div class="stat-block"><div class="stat-value">Sat, Jan 9</div><div class="stat-label">2027, at Keith's place</div></div>
                 <div class="stat-block"><div class="stat-value">6 pm</div><div class="stat-label">Arrive any time after</div></div>
                 <div class="stat-block"><div class="stat-value">7 pm</div><div class="stat-label">Dinner</div></div>
+                <div class="stat-block"><div class="stat-value">Thu, Jan 7</div><div class="stat-label">RSVP by</div></div>
             </div>
+            <p class="details-note">Partners and kids are welcome.</p>
         </section>
 
         <div class="section-divider"><hr></div>
@@ -265,7 +275,8 @@
 
         <section class="section" id="rsvp">
             <div class="section-label">RSVP</div>
-            <h2 class="section-title">Tell me what you're bringing</h2>
+            <h2 class="section-title" style="margin-bottom: 16px;">Tell me what you're bringing</h2>
+            <p style="margin-bottom: 40px;">Please RSVP by Thursday, January 7.</p>
                 <form id="f" class="rsvp-form" novalidate>
                     <label for="who">Your name<input id="who" autocomplete="name" maxlength="80" required></label>
                     <label for="coming">Can you make it?
@@ -276,6 +287,9 @@
                         </select>
                     </label>
                     <fieldset id="bring">
+                        <label for="size">How many of you are coming?<span>Count yourself, plus any partner or kids.</span>
+                            <select id="size"><option value="1">Just me</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+                        </label>
                         <label for="kind">What kind of thing is it?
                             <select id="kind"><option>Dish</option><option>Dessert</option><option>Drink</option><option>Still deciding</option></select>
                         </label>
@@ -358,7 +372,7 @@
             const li = el('li');
             li.append(el('h3', m.item));
             if (m.tease) li.append(el('q', m.tease));
-            li.append(el('small', 'From ' + m.who, 'who'));
+            li.append(el('small', 'From ' + m.who, 'who'), el('small', 'Contains ' + (m.has || 'no listed allergens')));
             ul.append(li);
         }
         const open = el('li', null, 'open');
@@ -369,7 +383,7 @@
     }
 
     // ---------- RSVP ----------
-    const fields = ['who', 'coming', 'kind', 'item', 'tease', 'has', 'avoid'];
+    const fields = ['who', 'coming', 'size', 'kind', 'item', 'tease', 'has', 'avoid'];
     const v = (id) => $(id).value.trim();
     const syncBring = () => { $('bring').hidden = $('coming').value === 'no'; };
     $('coming').addEventListener('change', syncBring);
@@ -391,7 +405,7 @@
         try {
             const d = await api('/rsvp', { method: 'POST', body: JSON.stringify({
                 id: saved?.id, key: saved?.key,
-                name: values.who, coming: values.coming, kind: values.kind,
+                name: values.who, coming: values.coming, party_size: values.size, kind: values.kind,
                 item: values.item, tease: values.tease, allergens: values.has, avoid: values.avoid,
             }) });
             store.set(MINE_KEY, JSON.stringify({ id: d.id, key: d.key, values }));
@@ -410,9 +424,9 @@
     async function loadHost() {
         let rsvps;
         try { ({ rsvps } = await api('/admin/rsvps')); } catch { return; }
-        const count = (c) => rsvps.filter((r) => r.coming === c).length;
+        const people = (c) => rsvps.filter((r) => r.coming === c).reduce((n, r) => n + (r.party_size || 1), 0);
         const stats = [
-            [count('yes'), "Coming"], [count('maybe'), 'Maybe'], [count('no'), "Can't make it"],
+            [people('yes'), 'People coming'], [people('maybe'), 'Maybe'], [rsvps.filter((r) => r.coming === 'no').length, "Can't make it"],
             [rsvps.filter((r) => r.avoid).length, 'Dietary needs'],
         ];
         $('host-stats').replaceChildren(...stats.map(([n, label]) => {
@@ -436,26 +450,26 @@
             });
             del.append(ed, b);
             if (editing === r.id) tr.classList.add('editing');
-            tr.append(el('td', r.name), coming, el('td', bringing), el('td', r.tease || ''), el('td', r.allergens || ''), el('td', r.avoid || '', 'diet'), del);
+            tr.append(el('td', r.name), coming, el('td', r.coming === 'no' ? '' : String(r.party_size || 1)), el('td', bringing), el('td', r.tease || ''), el('td', r.allergens || ''), el('td', r.avoid || '', 'diet'), del);
             return tr;
         }));
         if (!rsvps.length) {
-            const tr = el('tr'); const td = el('td', 'No RSVPs yet.'); td.colSpan = 7; tr.append(td);
+            const tr = el('tr'); const td = el('td', 'No RSVPs yet.'); td.colSpan = 8; tr.append(td);
             $('host-rows').append(tr);
         }
     }
 
     // Editor: edit any entry, or add a new one (id null).
-    const ED = ['name', 'coming', 'kind', 'item', 'tease', 'allergens', 'avoid'];
+    const ED = ['name', 'coming', 'party_size', 'kind', 'item', 'tease', 'allergens', 'avoid'];
     let editing = null;
     const syncEdKind = () => {
         const out = $('e-coming').value === 'no';
-        for (const f of ['kind', 'item', 'tease', 'allergens', 'avoid']) $('e-' + f).disabled = out;
+        for (const f of ['party_size', 'kind', 'item', 'tease', 'allergens', 'avoid']) $('e-' + f).disabled = out;
     };
     $('e-coming').addEventListener('change', syncEdKind);
     function openEditor(r, tr) {
         editing = r ? r.id : null;
-        for (const f of ED) $('e-' + f).value = (r && r[f]) || (f === 'coming' ? 'yes' : f === 'kind' ? 'Dish' : '');
+        for (const f of ED) $('e-' + f).value = (r && r[f]) || (f === 'coming' ? 'yes' : f === 'kind' ? 'Dish' : f === 'party_size' ? '1' : '');
         $('ed-title').textContent = r ? 'Edit ' + r.name + "'s entry" : 'Add an entry';
         $('ed-st').textContent = ''; $('ed-st').classList.remove('err');
         document.querySelectorAll('#host-rows tr.editing').forEach((x) => x.classList.remove('editing'));

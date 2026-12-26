@@ -77,10 +77,10 @@ async function login(request, env, role, cors) {
     return json({ token, role }, 200, cors);
 }
 
-// Public view: only item, name and teaser. Never attendance, allergens or dietary needs.
+// Public view: item, name, teaser and allergens. Never attendance or dietary needs.
 async function menu(env, cors) {
     const { results } = await env.DB.prepare(
-        `SELECT item, name AS who, tease FROM rsvps
+        `SELECT item, name AS who, tease, allergens AS has FROM rsvps
          WHERE coming != 'no' AND item IS NOT NULL AND item != ''
          ORDER BY created_at`
     ).all();
@@ -102,6 +102,7 @@ function parseRow(b) {
     return { row: {
         name,
         coming,
+        party_size: out ? null : Math.min(20, Math.max(1, parseInt(b.party_size, 10) || 1)),
         kind: out ? null : (KINDS.includes(b.kind) ? b.kind : null),
         item: out ? null : clean(b.item, 'item'),
         tease: out ? null : clean(b.tease, 'tease'),
@@ -115,9 +116,9 @@ async function insertRow(env, row) {
     const key = crypto.randomUUID();
     const now = new Date().toISOString();
     await env.DB.prepare(
-        `INSERT INTO rsvps (id, edit_key, name, coming, kind, item, tease, allergens, avoid, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(id, key, row.name, row.coming, row.kind, row.item, row.tease, row.allergens, row.avoid, now, now).run();
+        `INSERT INTO rsvps (id, edit_key, name, coming, party_size, kind, item, tease, allergens, avoid, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, key, row.name, row.coming, row.party_size, row.kind, row.item, row.tease, row.allergens, row.avoid, now, now).run();
     return { id, key };
 }
 
@@ -130,9 +131,9 @@ async function saveRsvp(request, env, cors) {
     // Update in place when the browser still holds this RSVP's id and edit key.
     if (b.id && b.key) {
         const res = await env.DB.prepare(
-            `UPDATE rsvps SET name=?, coming=?, kind=?, item=?, tease=?, allergens=?, avoid=?, updated_at=?
+            `UPDATE rsvps SET name=?, coming=?, party_size=?, kind=?, item=?, tease=?, allergens=?, avoid=?, updated_at=?
              WHERE id=? AND edit_key=?`
-        ).bind(row.name, row.coming, row.kind, row.item, row.tease, row.allergens, row.avoid, now, b.id, b.key).run();
+        ).bind(row.name, row.coming, row.party_size, row.kind, row.item, row.tease, row.allergens, row.avoid, now, b.id, b.key).run();
         if (res.meta.changes) return json({ id: b.id, key: b.key, updated: true }, 200, cors);
     }
 
@@ -153,15 +154,15 @@ async function adminUpdate(id, request, env, cors) {
     const { row, error } = parseRow(await request.json().catch(() => ({})));
     if (error) return json({ error }, 400, cors);
     const res = await env.DB.prepare(
-        `UPDATE rsvps SET name=?, coming=?, kind=?, item=?, tease=?, allergens=?, avoid=?, updated_at=? WHERE id=?`
-    ).bind(row.name, row.coming, row.kind, row.item, row.tease, row.allergens, row.avoid, new Date().toISOString(), id).run();
+        `UPDATE rsvps SET name=?, coming=?, party_size=?, kind=?, item=?, tease=?, allergens=?, avoid=?, updated_at=? WHERE id=?`
+    ).bind(row.name, row.coming, row.party_size, row.kind, row.item, row.tease, row.allergens, row.avoid, new Date().toISOString(), id).run();
     if (!res.meta.changes) return json({ error: 'That entry no longer exists.' }, 404, cors);
     return json({ ok: true }, 200, cors);
 }
 
 async function listRsvps(env, cors) {
     const { results } = await env.DB.prepare(
-        `SELECT id, name, coming, kind, item, tease, allergens, avoid, created_at, updated_at
+        `SELECT id, name, coming, party_size, kind, item, tease, allergens, avoid, created_at, updated_at
          FROM rsvps ORDER BY created_at`
     ).all();
     return json({ rsvps: results }, 200, cors);

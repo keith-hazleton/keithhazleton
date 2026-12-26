@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS rsvps (
     edit_key   TEXT NOT NULL,
     name       TEXT NOT NULL,
     coming     TEXT NOT NULL CHECK (coming IN ('yes', 'maybe', 'no')),
+    party_size INTEGER,
     kind       TEXT,
     item       TEXT,
     tease      TEXT,
